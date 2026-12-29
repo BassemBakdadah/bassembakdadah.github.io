@@ -47,7 +47,10 @@
    }).at(-1)
    nav.forEach(a=>a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
  }
- window.addEventListener('scroll',position,{passive:true})
+ let frame=0
+ window.addEventListener('scroll',()=>{
+   if(!frame)frame=requestAnimationFrame(()=>{frame=0;position()})
+ },{passive:true})
  window.addEventListener('resize',position)
  position()
  if(!form)return
@@ -93,4 +96,109 @@
    if(e.target.matches('.quickFilter'))e.target.closest('section').classList.toggle('filtered',!!e.target.value||!!chips.childElementCount)
  })
  refresh()
+})()
+
+;(()=>{
+ const bar=document.querySelector('.viewModes')
+ if(!bar)return
+ bar.hidden=false
+ const modes=['brief','recruiter','full']
+ let mode=Math.max(0,modes.indexOf(new URL(location.href).searchParams.get('view')))
+ function render(){
+   const full=mode===2
+   const searching=[...document.querySelectorAll('.explorer input:not([type=hidden]),.explorer select,.quickFilter')].some(x=>x.value)
+   for(const a of document.querySelectorAll('#language,#viewLink')){
+     const url=new URL(a.id==='language'?a.href:location.href)
+     url.searchParams.set('view',modes[mode])
+     a.href=url.href
+   }
+   document.querySelectorAll('#results section').forEach(s=>{
+     const omit=mode===1&&!searching&&s.matches('.courses,.online,.events,.workshops,.custom')
+     s.classList.toggle('briefHidden',omit)
+     for(const a of document.querySelectorAll('a[href="#'+CSS.escape(s.id)+'"]'))a.classList.toggle('briefHidden',omit)
+
+     const btn=s.querySelector('.expand')
+     if(btn&&!s.classList.contains('filtered')&&s.classList.contains('open')!==full)btn.click()
+     for(const detail of s.querySelectorAll('details.jobDetails'))detail.open=full
+   })
+   ;[...bar.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+ }
+ ;[...bar.children].forEach((b,i)=>b.onclick=()=>{mode=i;render();if(location.protocol.startsWith("http"))history.replaceState(null,"",document.querySelector("#viewLink").href)})
+ render()
+ document.addEventListener('htmx:afterSettle',render)
+ document.addEventListener('input',e=>{if(e.target.closest('.explorer,.quickFilter'))queueMicrotask(render)})
+ window.addEventListener('hashchange',()=>{
+   const item=document.getElementById(location.hash.slice(1))
+   if(item?.matches('article[data-fold]'))item.closest('section:not(.open)')?.querySelector('.expand')?.click()
+ })
+})()
+
+// Only compute durations from complete, unambiguous dates.
+;(()=>{
+ const ar=document.documentElement.lang==='ar'
+ const months='january february march april may june july august september october november december'.split(' ')
+ function parse(value){
+   if(/^\d{4}-\d{2}-\d{2}$/.test(value.trim())){
+     const iso=new Date(value.trim())
+     if(!isNaN(iso)&&iso.toISOString().startsWith(value.trim()))return iso.getTime()
+     return
+   }
+   const m=value.trim().toLowerCase().match(/^(\d{1,2})\s+([a-z]+)\s+((?:19|20)\d\d)$/)
+   if(!m||!months.includes(m[2]))return
+   const d=new Date(Date.UTC(+m[3],months.indexOf(m[2]),+m[1]))
+   if(d.getUTCDate()===+m[1])return d.getTime()
+ }
+ const describe=days=>{
+   const m=Math.floor(days/30.4375)
+   return (ar?'تقريباً ':'About ')+(m>=12?Math.floor(m/12)+(ar?' سنة':' yr')+' ':'')+(m%12?m%12+(ar?' شهر':' mo'):m?'':Math.round(days)+(ar?' يوم':' days'))
+ }
+ function sync(){
+   for(const section of document.querySelectorAll('#results .work')){
+     const periods=[]
+     section.querySelectorAll('.periodNote').forEach(x=>x.remove())
+     for(const row of section.querySelectorAll('[data-period]')){
+       if(row.hidden)continue
+       const [a,b]=row.dataset.period.split(/\s*[–—]\s*|\s+-\s+/)
+       const start=parse(a),end=b&&!/^(current|present)$/i.test(b)?parse(b):b||row.querySelector('.currentJob')?Date.now():null
+       if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||end>Date.now())continue
+       periods.push([start,end+86400000])
+       const note=document.createElement('small')
+       note.className='periodNote';note.textContent=describe((end-start)/86400000+1)
+       row.querySelector('.entryMeta')?.after(note)
+     }
+     if(periods.length>1){
+       let last=0,total=0
+       for(const [a,b] of periods.sort((a,b)=>a[0]-b[0])){total+=Math.max(0,b-Math.max(last,a));last=Math.max(last,b)}
+       const note=document.createElement('p')
+       note.className='periodNote';note.textContent=(ar?'الفترات المكتملة دون تكرار التداخل · ':'Dated roles, excluding overlaps · ')+describe(total/86400000)
+       section.querySelector('h2').after(note)
+     }
+   }
+ }
+ sync()
+ document.addEventListener('htmx:afterSettle',sync)
+ document.querySelector('.explorer')?.addEventListener('input',()=>queueMicrotask(sync))
+ document.querySelector('.explorer')?.addEventListener('submit',()=>queueMicrotask(sync))
+})()
+
+;(()=>{
+ const a=document.querySelector('#viewLink')
+ if(!a)return
+ const label=a.textContent,ar=document.documentElement.lang==='ar'
+ let reset
+ a.onclick=async e=>{
+  e.preventDefault()
+  const url=new URL(location.href)
+  url.searchParams.set('view',new URL(a.href).searchParams.get('view'))
+  if(url.protocol==='file:'){
+   const canonical=document.querySelector('link[rel=canonical]')?.href
+   if(canonical?.startsWith('https:')){const dest=new URL(canonical);dest.search=url.search;a.href=dest.href}
+   else return
+  }else a.href=url.href
+  try{
+   await navigator.clipboard.writeText(a.href)
+   a.textContent=ar?'تم نسخ الرابط ✓':'Link copied ✓'
+   clearTimeout(reset);reset=setTimeout(()=>a.textContent=label,2300)
+  }catch{window.prompt(label,a.href)}
+ }
 })()

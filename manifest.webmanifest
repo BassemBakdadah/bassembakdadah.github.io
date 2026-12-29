@@ -1,0 +1,1 @@
+{"name": "Portfolio", "short_name": "Portfolio", "start_url": "./index.html", "display": "standalone", "theme_color": "#0f2744", "icons": [{"src": "static/mark.svg", "sizes": "any", "type": "image/svg+xml"}]}
