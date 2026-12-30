@@ -127,10 +127,18 @@
  render()
  document.addEventListener('htmx:afterSettle',render)
  document.addEventListener('input',e=>{if(e.target.closest('.explorer,.quickFilter'))queueMicrotask(render)})
- window.addEventListener('hashchange',()=>{
+ function showEntry(){
    const item=document.getElementById(location.hash.slice(1))
-   if(item?.matches('article[data-fold]'))item.closest('section:not(.open)')?.querySelector('.expand')?.click()
- })
+   if(!item?.matches('article[id^=item]'))return
+   const section=item.closest('section')
+   section?.classList.remove('briefHidden')
+   if(item.hasAttribute('data-fold')&&!section?.classList.contains('open'))section?.querySelector('.expand')?.click()
+   const detail=item.querySelector('.jobDetails')
+   if(detail)detail.open=true
+   requestAnimationFrame(()=>item.scrollIntoView({block:'center'}))
+ }
+ window.addEventListener('hashchange',showEntry)
+ showEntry()
 })()
 
 // Only compute durations from complete, unambiguous dates.
@@ -202,3 +210,20 @@
   }catch{window.prompt(label,a.href)}
  }
 })()
+
+document.addEventListener('click',async event=>{
+ const btn=event.target.closest('button.entryCopy')
+ if(!btn)return
+ const lang=document.documentElement.lang
+ const home=document.querySelector('meta[name=static-home]')?.content
+ const base=document.querySelector('main.public')?.dataset.siteBase
+ const link=new URL(home||(base?base+(lang==='en'?'en.html':''):'/?lang='+lang),location.href)
+ if(link.protocol==='file:')return alert(lang==='ar'?'افتح النسخة المنشورة للمشاركة':'Open the published site to share.')
+ link.hash=btn.dataset.copyId
+ const label=btn.textContent
+ try{
+   await navigator.clipboard.writeText(link.href)
+   btn.textContent=lang==='ar'?'تم النسخ ✓':'Copied ✓'
+   setTimeout(()=>btn.textContent=label,1800)
+ }catch{prompt(label,link.href)}
+})
