@@ -192,3 +192,33 @@ body.withNav.adminNight #finder :is(.searchRow,#filters) input::placeholder{colo
 @media print{.entryCopy{display:none!important}}
 .workTerms{color:var(--muted);margin-top:10px;font-size:.9em}
 .workTerms bdi{display:inline-block;background:var(--soft);color:var(--linkTone);border-radius:9px;padding:2px 9px;margin:3px}
+
+@media screen{
+ #contact .contactGroup[data-ready]{container-type:inline-size;background:var(--paper,#fff);border:1px solid var(--line,#dce5ee);border-radius:18px;display:block}
+ #contact .contactGroup h3{display:flex;align-items:center;gap:10px;font-size:17px;line-height:1.5;margin:0;padding:14px 16px 8px;color:var(--navy,#18344e)}
+ #contact .contactGroup h3:before,#contact .contactGroup h3:after{display:none}
+ #contact .contactGroup h3 span{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;color:#075daf;background:#e5f2ff}
+ #contact .contactGroup h3 svg{width:22px;height:22px;color:inherit}
+ #contact .contactGroup[data-ready=wa] h3 span{color:#06734a;background:#d9faeb}
+ #contact .contactGroup[data-ready] .channel{padding:4px 14px;gap:8px;background:transparent;transition:background .16s;transform:none}
+ #contact .contactGroup .channel a{padding:10px 0;min-height:42px;text-decoration:none}
+ #contact .contactGroup .channel a div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px;width:100%}
+ #contact .contactGroup .channel b{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:14px;color:var(--muted,#42566d);font-weight:600}
+ #contact .contactGroup b i{font:18px/1.1 'Noto Color Emoji','Apple Color Emoji',sans-serif}
+ #contact .contactGroup b em{font-weight:600;line-height:1.6;font-style:normal;font-size:11px;border-radius:7px;padding:1px 7px;color:#09624e;background:#d9f6ef}
+ #contact .contactGroup .channel bdi{font:600 16px/1.5 Arial,sans-serif;color:var(--navy,#142c49);max-width:100%;text-align:start}
+ #contact .contactGroup :is(.phone,.wa) bdi{font-size:18px;font-variant-numeric:tabular-nums}
+ #contact .contactGroup .channel:hover,#contact .contactGroup .channel:focus-within{background:var(--soft,#eef6ff)}
+ #contact .contactGroup .channel button{min-height:42px;min-width:42px}
+ #contact .contactGroup .channel button:hover{background:#deedff;color:#074e9a}
+ :is(.night,.adminNight) #contact .contactGroup[data-ready]{background:#15283e;border-color:#425971}
+ :is(.night,.adminNight) #contact .contactGroup :is(h3,.channel bdi){color:#f3f8ff}
+ :is(.night,.adminNight) #contact .contactGroup .channel b{color:#c5d6ed}
+ :is(.night,.adminNight) #contact .contactGroup .channel b em{background:#154c48;color:#a6ffdc}
+ :is(.night,.adminNight) #contact .contactGroup .channel:is(:hover,:focus-within){background:#203c57}
+ :is(.night,.adminNight) #contact .contactGroup .channel button{color:#bbdcff;background:#264461}
+ @container (max-width:385px){
+  #contact .contactGroup .channel a div{flex-direction:column;align-items:flex-start;gap:2px}
+  #contact .contactGroup :is(.phone,.wa) bdi{font-size:16px}
+ }
+}
